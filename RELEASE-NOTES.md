@@ -9,7 +9,6 @@ SonicDE's display settings, on-screen display and panel applet for arranging mon
 ## 6.8.0 (2026-10-20)
 
 - Presentation mode in the display applet, which keeps your screen from sleeping or locking, works reliably again.
-- Behind the scenes: added safety tests, updated to build against SonicDE 6.8.0 and a version number update.
 
 ## 6.7.5.1 (2026-09-20)
 
@@ -19,7 +18,6 @@ SonicDE's display settings, on-screen display and panel applet for arranging mon
 ## 6.7.5 (2026-09-12)
 
 - Fewer legacy compatibility packages are needed: display settings no longer depend on the old Plasma and Qt 5 support libraries.
-- Behind the scenes: version number update.
 
 ## 6.7.4 (2026-08-04)
 
