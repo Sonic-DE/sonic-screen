@@ -109,39 +109,6 @@ ColumnLayout {
         }
 
         RowLayout {
-            visible: true
-
-            Kirigami.FormData.label: i18n("Legacy applications (X11):")
-            spacing: Kirigami.Units.smallSpacing
-
-            QQC2.RadioButton {
-                id: x11ScalingApps
-                text: i18nc("The apps themselves should scale to fit the displays", "Apply scaling themselves")
-                checked: false
-                QQC2.ButtonGroup.group: x11AppsScaling
-            }
-            Kirigami.ContextualHelpButton {
-                toolTipText: i18n("Legacy applications that support scaling will use it and look crisp, however those that don’t will not be scaled at all.")
-            }
-        }
-
-        RowLayout {
-            visible: true
-
-            spacing: Kirigami.Units.smallSpacing
-
-            QQC2.RadioButton {
-                Kirigami.FormData.label: i18n("Legacy applications (X11):")
-                text: i18nc("The system will perform the x11 apps scaling", "Scaled by the system")
-                checked: true
-                QQC2.ButtonGroup.group: x11AppsScaling
-            }
-            Kirigami.ContextualHelpButton {
-                toolTipText: i18n("All legacy applications will be scaled by the system to the correct size, however they will always look slightly blurry.")
-            }
-        }
-
-        RowLayout {
             Kirigami.FormData.label: i18nc("@label", "Screen tearing:")
             visible: kcm.tearingSupported
             QQC2.CheckBox {
@@ -152,11 +119,6 @@ ColumnLayout {
             Kirigami.ContextualHelpButton {
                 toolTipText: i18nc("@info:tooltip", "Screen tearing reduces latency with most displays. Note that not all graphics drivers support this setting.")
             }
-        }
-
-        Item {
-            Kirigami.FormData.isSection: false
-            visible: true
         }
 
         Kirigami.InlineMessage {

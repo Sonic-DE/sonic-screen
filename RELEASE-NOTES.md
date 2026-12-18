@@ -2,6 +2,10 @@
 
 SonicDE's display settings, on-screen display and panel applet for arranging monitors, changing resolution and switching screen layouts.
 
+## Unreleased
+
+- The Display Configuration page no longer shows the "Legacy applications (X11)" scaling choice, which had no effect in SonicDE's X11 session and whose buttons couldn't be changed.
+
 ## 6.8.2 (2026-11-10)
 
 - Now presents itself with SonicDE names and identity throughout the desktop.
