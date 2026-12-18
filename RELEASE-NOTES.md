@@ -5,6 +5,7 @@ SonicDE's display settings, on-screen display and panel applet for arranging mon
 ## Unreleased
 
 - The Display Configuration page no longer shows the "Legacy applications (X11)" scaling choice, which had no effect in SonicDE's X11 session and whose buttons couldn't be changed.
+- Switching back from "Only use external screen" to an extended desktop keeps your chosen primary screen and its panel, and turns the built-in screen back on at its usual resolution.
 
 ## 6.8.2 (2026-11-10)
 

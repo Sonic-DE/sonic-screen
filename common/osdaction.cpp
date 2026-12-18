@@ -65,6 +65,9 @@ KScreen::SetConfigOperation *OsdAction::applyAction(const QSharedPointer<KScreen
         }
     }
 
+    const bool internalWasEnabled = internal->isEnabled();
+    const bool externalWasEnabled = external->isEnabled();
+
     switch (action) {
     case KScreen::OsdAction::Action::NoAction:
         return nullptr;
@@ -135,7 +138,9 @@ KScreen::SetConfigOperation *OsdAction::applyAction(const QSharedPointer<KScreen
         external->setEnabled(true);
         internal->setPos(QPoint());
         ModePtr currentMode = internal->currentMode();
-        if (!currentMode) { // When the internal display is not enabled
+        if (!currentMode && internal->preferredMode()) { // When the internal display is not enabled
+            internal->setCurrentModeId(internal->preferredModeId());
+        } else if (!currentMode) {
             const auto internalModesMap = internal->modes();
             Q_ASSERT(!internalModesMap.empty());
             auto bestModeIt = std::max_element(internalModesMap.cbegin(), internalModesMap.cend(), [](const auto &left, const auto &right) {
@@ -155,7 +160,9 @@ KScreen::SetConfigOperation *OsdAction::applyAction(const QSharedPointer<KScreen
         external->setEnabled(true);
         external->setPos(QPoint());
         ModePtr currentMode = external->currentMode();
-        if (!currentMode) { // When the external display is not enabled
+        if (!currentMode && external->preferredMode()) { // When the external display is not enabled
+            external->setCurrentModeId(external->preferredModeId());
+        } else if (!currentMode) {
             const auto externalModesMap = external->modes();
             Q_ASSERT(!externalModesMap.empty());
             auto bestModeIt = std::max_element(externalModesMap.cbegin(), externalModesMap.cend(), [](const auto &left, const auto &right) {
@@ -170,6 +177,13 @@ KScreen::SetConfigOperation *OsdAction::applyAction(const QSharedPointer<KScreen
         internal->setPos({copy->logicalSizeForOutputInt(*external).width(), 0});
         break;
     }
+    }
+
+    // A screen that was off has priority 0, which would put it ahead of the primary screen.
+    if (internal->isEnabled() && !internalWasEnabled && externalWasEnabled) {
+        internal->setPriority(external->priority() + 1);
+    } else if (external->isEnabled() && !externalWasEnabled && internalWasEnabled) {
+        external->setPriority(internal->priority() + 1);
     }
     return new KScreen::SetConfigOperation(copy);
 }
