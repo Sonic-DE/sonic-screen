@@ -147,8 +147,8 @@ void TestOsdActions::testExtendLeft()
     auto [laptop, external] = findScreens(reloadConfig());
 
     QCOMPARE(laptop->isEnabled(), true);
-    // the display is not in the max vertical resolution, not the best horizontal
-    QCOMPARE(laptop->pos(), QPoint(1600, 0));
+    // the external display, which was off, comes on in its preferred mode
+    QCOMPARE(laptop->pos(), QPoint(1920, 0));
     QCOMPARE(external->isEnabled(), true);
     QCOMPARE(external->pos(), QPoint(0, 0));
 }
@@ -231,8 +231,8 @@ void TestOsdActions::testExtendLeftRotated()
     auto [laptop, external] = findScreens(reloadConfig());
 
     QCOMPARE(laptop->isEnabled(), true);
-    // the display is not in the max vertical resolution, not the best horizontal
-    QCOMPARE(laptop->pos(), QPoint(1600, 0));
+    // the external display, which was off, comes on in its preferred mode
+    QCOMPARE(laptop->pos(), QPoint(1920, 0));
     QCOMPARE(laptop->rotation(), Output::Right);
     QCOMPARE(external->isEnabled(), true);
     QCOMPARE(external->pos(), QPoint(0, 0));
