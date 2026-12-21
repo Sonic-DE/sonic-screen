@@ -613,7 +613,7 @@ bool OutputModel::setResolution(int outputIndex, int resIndex)
     if (modeIt == modes.end()) {
         // New resolution does not support previous refresh rate.
         // Get the highest one instead.
-        float bestRefreshRate = 0;
+        float bestRefreshRate = -1; // an unknown rate is 0
         auto it = modes.begin();
         while (it != modes.end()) {
             if ((*it)->size() == size && (*it)->refreshRate() > bestRefreshRate) {
@@ -836,6 +836,9 @@ QList<float> OutputModel::refreshRates(const KScreen::OutputPtr &output) const
             continue;
         }
         const float rate = mode->refreshRate();
+        if (rate <= 0) {
+            continue; // unknown
+        }
         const bool hasDuplicate = std::ranges::any_of(hits, [rate](float r) {
             return refreshRateCompare(r, rate);
         });

@@ -140,6 +140,7 @@ Kirigami.FormLayout {
     RowLayout {
         Kirigami.FormData.label: i18n("Refresh rate:")
         Kirigami.FormData.buddyFor: refreshRateCombobox
+        visible: element.refreshRates.length > 0
 
         QQC2.ComboBox {
             id: refreshRateCombobox

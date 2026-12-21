@@ -7,6 +7,7 @@ SonicDE's display settings, on-screen display and panel applet for arranging mon
 - The Display Configuration page no longer shows the "Legacy applications (X11)" scaling choice, which had no effect in SonicDE's X11 session and whose buttons couldn't be changed.
 - Switching back from "Only use external screen" to an extended desktop keeps your chosen primary screen and its panel, and turns the built-in screen back on at its usual resolution.
 - Global scale can now go down to 75%, so everything on screen gets smaller and more fits. Scales below 100% take effect straight away, without restarting, and need a graphics driver that can scale the picture.
+- On displays that don't report a refresh rate, such as some virtual ones, the Display Configuration page hides that setting and lets you change the resolution safely.
 - Behind the scenes: the Display Configuration page no longer writes layout warnings to the system log.
 
 ## 6.8.2 (2026-11-10)

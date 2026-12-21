@@ -11,6 +11,8 @@
 #include <kscreen/backendmanager_p.h>
 #include <kscreen/config.h>
 #include <kscreen/getconfigoperation.h>
+#include <kscreen/mode.h>
+#include <kscreen/output.h>
 
 using namespace KScreen;
 
@@ -59,6 +61,43 @@ private Q_SLOTS:
         QCOMPARE(model->data(replica, OutputModel::ReplicationSourceIndexRole).toInt(), 1);
         QVERIFY(!needsSave.isEmpty());
         QCOMPARE(needsSave.last().at(0).toBool(), true);
+    }
+
+    // Virtual displays may not report timings, which gives a refresh rate of 0.
+    void testResolutionWithoutRefreshRate()
+    {
+        BackendManager::instance()->shutdownBackend();
+        BackendManager::instance()->setBackendArgs({{QStringLiteral("TEST_DATA"), QStringLiteral(TEST_DATA "configs/twoEnabledOutputs.json")}});
+        auto *op = new GetConfigOperation;
+        QVERIFY(op->exec());
+        const ConfigPtr config = op->config();
+        QVERIFY(config);
+
+        ModeList modes;
+        const auto addMode = [&modes](const QString &id, const QSize &size, float rate) {
+            const ModePtr mode(new Mode);
+            mode->setId(id);
+            mode->setSize(size);
+            mode->setRefreshRate(rate);
+            modes.insert(id, mode);
+        };
+        addMode(QStringLiteral("known"), QSize(1920, 1080), 60);
+        addMode(QStringLiteral("unknown"), QSize(1280, 1024), 0);
+        const OutputPtr output = config->outputs().first();
+        output->setModes(modes);
+        output->setCurrentModeId(QStringLiteral("known"));
+
+        ConfigHandler handler;
+        handler.setConfig(config);
+        OutputModel *model = handler.outputModel();
+        const QModelIndex index = model->index(0, 0);
+        QCOMPARE(model->data(index, OutputModel::RefreshRatesRole).toList().size(), 1);
+
+        const int current = model->data(index, OutputModel::ResolutionIndexRole).toInt();
+        QCOMPARE(model->data(index, OutputModel::ResolutionsRole).toList().size(), 2);
+        QVERIFY(model->setData(index, 1 - current, OutputModel::ResolutionIndexRole));
+        QCOMPARE(output->currentModeId(), QStringLiteral("unknown"));
+        QVERIFY(model->data(index, OutputModel::RefreshRatesRole).toList().isEmpty());
     }
 
     void testGlobalScaleKeepsOutputsTogether_data()
