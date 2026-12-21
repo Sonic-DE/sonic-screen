@@ -18,7 +18,6 @@ QQC2.ToolButton {
     property string tooltip
 
     Layout.fillWidth: true
-    height: childrenRect.height
 
     checkable: true
     checked: element.rotation === outputRotation
