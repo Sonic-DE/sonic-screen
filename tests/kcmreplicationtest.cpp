@@ -60,6 +60,72 @@ private Q_SLOTS:
         QVERIFY(!needsSave.isEmpty());
         QCOMPARE(needsSave.last().at(0).toBool(), true);
     }
+
+    void testGlobalScaleKeepsOutputsTogether_data()
+    {
+        QTest::addColumn<QList<int>>("order");
+        QTest::addColumn<bool>("vertical");
+        QTest::newRow("row") << QList<int>{0, 1, 2} << false;
+        QTest::newRow("reversed row") << QList<int>{2, 1, 0} << false;
+        QTest::newRow("mixed row") << QList<int>{1, 0, 2} << false;
+        QTest::newRow("column") << QList<int>{0, 1, 2} << true;
+        QTest::newRow("reversed column") << QList<int>{2, 1, 0} << true;
+    }
+
+    void testGlobalScaleKeepsOutputsTogether()
+    {
+        QFETCH(QList<int>, order);
+        QFETCH(bool, vertical);
+        const Config::Features features =
+            Config::Feature::PrimaryDisplay | Config::Feature::Writable | Config::Feature::OutputReplication | Config::Feature::GlobalDownscaling;
+        BackendManager::instance()->shutdownBackend();
+        BackendManager::instance()->setBackendArgs(
+            {{QStringLiteral("TEST_DATA"), QStringLiteral(TEST_DATA "configs/twoEnabledOutputs.json")}, {QStringLiteral("SUPPORTED_FEATURES"), int(features)}});
+        auto *op = new GetConfigOperation;
+        QVERIFY(op->exec());
+        const ConfigPtr config = op->config();
+        QVERIFY(config);
+        QList<OutputPtr> outputs = config->outputs().values();
+        const OutputPtr third = outputs.first()->clone();
+        third->setId(config->outputs().lastKey() + 1);
+        config->addOutput(third);
+        outputs.append(third);
+        config->setGlobalScale(1.0);
+
+        // Lines the outputs up edge to edge, as they should still be after scaling.
+        const auto expectedPositions = [&] {
+            QMap<int, QPoint> positions;
+            QPoint next;
+            for (int index : std::as_const(order)) {
+                const OutputPtr &output = outputs.at(index);
+                positions.insert(output->id(), next);
+                const QSize size = output->explicitLogicalSizeInt();
+                next += vertical ? QPoint(0, size.height()) : QPoint(size.width(), 0);
+            }
+            return positions;
+        };
+        const auto positions = [&] {
+            QMap<int, QPoint> positions;
+            for (const OutputPtr &output : std::as_const(outputs)) {
+                positions.insert(output->id(), output->pos());
+            }
+            return positions;
+        };
+        const auto start = expectedPositions();
+        for (const OutputPtr &output : std::as_const(outputs)) {
+            output->setPos(start.value(output->id()));
+        }
+
+        ConfigHandler handler;
+        handler.setConfig(config);
+        QCOMPARE(handler.outputModel()->rowCount(), outputs.size());
+        for (qreal scale : {0.75, 0.875, 1.0}) {
+            handler.outputModel()->setGlobalScale(scale);
+            QVERIFY(!outputs.first()->enforcedModeSize().isEmpty());
+            QCOMPARE(outputs.first()->explicitLogicalSize(), QSizeF(outputs.first()->enforcedModeSize()) / scale);
+            QCOMPARE(positions(), expectedPositions());
+        }
+    }
 };
 
 QTEST_MAIN(KcmReplicationTest)

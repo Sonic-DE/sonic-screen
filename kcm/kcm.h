@@ -30,6 +30,7 @@ class KCMKScreen : public KQuickManagedConfigModule
     Q_PROPERTY(bool backendReady READ backendReady NOTIFY backendReadyChanged)
     Q_PROPERTY(bool screenNormalized READ screenNormalized NOTIFY screenNormalizedChanged)
     Q_PROPERTY(bool perOutputScaling READ perOutputScaling NOTIFY perOutputScalingChanged)
+    Q_PROPERTY(bool globalDownscalingSupported READ globalDownscalingSupported NOTIFY globalDownscalingSupportedChanged)
     Q_PROPERTY(bool primaryOutputSupported READ primaryOutputSupported NOTIFY primaryOutputSupportedChanged)
     Q_PROPERTY(bool outputReplicationSupported READ outputReplicationSupported NOTIFY outputReplicationSupportedChanged)
     Q_PROPERTY(bool tearingSupported READ tearingSupported NOTIFY tearingSupportedChanged)
@@ -63,6 +64,7 @@ public:
     bool screenNormalized() const;
 
     bool perOutputScaling() const;
+    bool globalDownscalingSupported() const;
     bool primaryOutputSupported() const;
     bool outputReplicationSupported() const;
 
@@ -92,6 +94,7 @@ Q_SIGNALS:
     void changed();
     void screenNormalizedChanged();
     void perOutputScalingChanged();
+    void globalDownscalingSupportedChanged();
     void primaryOutputSupportedChanged();
     void outputReplicationSupportedChanged();
     void globalScaleChanged();
@@ -112,7 +115,7 @@ private:
     void setBackendReady(bool error);
     void setScreenNormalized(bool normalized);
 
-    void exportGlobalScale();
+    void exportGlobalScale(bool restartNeeded);
 
     void configReady(KScreen::ConfigOperation *op);
     void continueNeedsSaveCheck(bool needs);

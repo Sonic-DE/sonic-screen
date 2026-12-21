@@ -92,6 +92,9 @@ public:
 
     bool isMoving() const;
 
+    /** Applies the global scale to the outputs' logical sizes, keeping neighbours snapped. */
+    void setGlobalScale(qreal scale);
+
 Q_SIGNALS:
     void positionChanged();
     void sizeChanged();

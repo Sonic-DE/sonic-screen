@@ -68,6 +68,11 @@ KCMKScreen::KCMKScreen(QObject *parent, const KPluginMetaData &data)
 
     registerSettings(GlobalScaleSettings::self());
     connect(GlobalScaleSettings::self(), &GlobalScaleSettings::scaleFactorChanged, this, &KCMKScreen::globalScaleChanged);
+    connect(GlobalScaleSettings::self(), &GlobalScaleSettings::scaleFactorChanged, this, [this]() {
+        if (m_configHandler && m_configHandler->outputModel()) {
+            m_configHandler->outputModel()->setGlobalScale(globalScale());
+        }
+    });
 
     registerSettings(KWinCompositingSetting::self());
     connect(KWinCompositingSetting::self(), &KWinCompositingSetting::allowTearingChanged, this, &KCMKScreen::tearingAllowedChanged);
@@ -85,6 +90,7 @@ void KCMKScreen::configReady(ConfigOperation *op)
     }
 
     KScreen::ConfigPtr config = qobject_cast<GetConfigOperation *>(op)->config();
+    config->setGlobalScale(globalScale());
 
     m_configHandler->setConfig(config);
     Q_EMIT multipleScreensAvailableChanged();
@@ -92,6 +98,7 @@ void KCMKScreen::configReady(ConfigOperation *op)
     setBackendReady(true);
     checkConfig();
     Q_EMIT perOutputScalingChanged();
+    Q_EMIT globalDownscalingSupportedChanged();
     Q_EMIT tearingSupportedChanged();
     Q_EMIT primaryOutputSupportedChanged();
     Q_EMIT outputReplicationSupportedChanged();
@@ -111,6 +118,8 @@ void KCMKScreen::revertSettings()
     }
     if (!m_settingsReverted) {
         m_configHandler->revertConfig();
+        // The reverted outputs carry the previous global scale; save that one as well.
+        GlobalScaleSettings::self()->setScaleFactor(m_configHandler->config()->globalScale());
         m_settingsReverted = true;
         doSave();
         load(); // reload the configuration
@@ -165,6 +174,8 @@ void KCMKScreen::doSave()
     }
 
     auto config = m_configHandler->config();
+    // An update from the backend may have put the applied scale back.
+    config->setGlobalScale(globalScale());
 
     if (!Config::canBeApplied(config)) {
         Q_EMIT errorOnSave(i18n("Implementation error"));
@@ -173,9 +184,11 @@ void KCMKScreen::doSave()
     }
 
     const bool globalScaleChanged = GlobalScaleSettings::self()->isSaveNeeded();
+    const qreal savedScale = KSharedConfig::openConfig(QStringLiteral("kdeglobals"))->group(QStringLiteral("KScreen")).readEntry("ScaleFactor", 1.0);
     KQuickManagedConfigModule::save();
     if (globalScaleChanged) {
-        exportGlobalScale();
+        // Only Qt's own factor needs a restart; below 1 the outputs' transforms apply at once.
+        exportGlobalScale(!qFuzzyCompare(std::max(savedScale, 1.0), std::max(globalScale(), 1.0)));
     }
 
     m_configHandler->prepareForSave();
@@ -277,6 +290,14 @@ bool KCMKScreen::perOutputScaling() const
     return m_configHandler->config()->supportedFeatures().testFlag(Config::Feature::PerOutputScaling);
 }
 
+bool KCMKScreen::globalDownscalingSupported() const
+{
+    if (!m_configHandler || !m_configHandler->config()) {
+        return false;
+    }
+    return m_configHandler->config()->supportedFeatures().testFlag(Config::Feature::GlobalDownscaling);
+}
+
 bool KCMKScreen::primaryOutputSupported() const
 {
     if (!m_configHandler || !m_configHandler->config()) {
@@ -343,6 +364,7 @@ void KCMKScreen::load()
     m_outputProxyModel->setSourceModel(m_configHandler->outputModel());
 
     Q_EMIT perOutputScalingChanged();
+    Q_EMIT globalDownscalingSupportedChanged();
     Q_EMIT tearingSupportedChanged();
     Q_EMIT tearingAllowedChanged();
 
@@ -416,7 +438,7 @@ bool KCMKScreen::isSaveNeeded() const
     return m_configNeedsSave;
 }
 
-void KCMKScreen::exportGlobalScale()
+void KCMKScreen::exportGlobalScale(bool restartNeeded)
 {
     // Write env var to be used by session startup scripts to populate the QT_SCREEN_SCALE_FACTORS
     // env var.
@@ -424,10 +446,12 @@ void KCMKScreen::exportGlobalScale()
     // NOT scale fonts according to the scale.
     // Scaling the fonts makes sense if you don't also set a font DPI, but we NEED to set a font
     // DPI for both PlasmaShell which does it's own thing, and for KDE4/GTK2 applications.
+    // Qt can't scale below 1; smaller scales come from the outputs' transforms instead.
+    const qreal qtScale = std::max(globalScale(), 1.0);
     QString screenFactors;
     const auto outputs = m_configHandler->config()->outputs();
     for (const auto &output : outputs) {
-        screenFactors.append(output->name() + QLatin1Char('=') + QString::number(globalScale()) + QLatin1Char(';'));
+        screenFactors.append(output->name() + QLatin1Char('=') + QString::number(qtScale) + QLatin1Char(';'));
     }
     auto config = KSharedConfig::openConfig("kdeglobals");
     config->group("KScreen").writeEntry("ScreenScaleFactors", screenFactors);
@@ -436,7 +460,7 @@ void KCMKScreen::exportGlobalScale()
     KConfig fontConfig(QStringLiteral("kcmfonts"));
     auto fontConfigGroup = fontConfig.group("General");
 
-    if (qFuzzyCompare(globalScale(), 1.0)) {
+    if (qFuzzyCompare(qtScale, 1.0)) {
         // if dpi is the default (96) remove the entry rather than setting it
         QProcess queryProc;
         queryProc.start(QStringLiteral("xrdb"), {QStringLiteral("-query")});
@@ -466,7 +490,7 @@ void KCMKScreen::exportGlobalScale()
         }
         fontConfigGroup.writeEntry("forceFontDPI", 0, KConfig::Notify);
     } else {
-        const int scaleDpi = qRound(globalScale() * 96.0);
+        const int scaleDpi = qRound(qtScale * 96.0);
         QProcess proc;
         proc.start(QStringLiteral("xrdb"), {QStringLiteral("-quiet"), QStringLiteral("-merge"), QStringLiteral("-nocpp")});
         if (proc.waitForStarted()) {
@@ -477,7 +501,9 @@ void KCMKScreen::exportGlobalScale()
         fontConfigGroup.writeEntry("forceFontDPI", scaleDpi, KConfig::Notify);
     }
 
-    Q_EMIT globalScaleWritten();
+    if (restartNeeded) {
+        Q_EMIT globalScaleWritten();
+    }
 }
 
 qreal KCMKScreen::globalScale() const

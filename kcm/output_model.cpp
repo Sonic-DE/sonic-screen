@@ -1134,6 +1134,32 @@ bool OutputModel::isMoving() const
     return std::any_of(m_outputs.cbegin(), m_outputs.cend(), std::mem_fn(&Output::moving));
 }
 
+void OutputModel::setGlobalScale(qreal scale)
+{
+    const auto config = m_config->config();
+    if (!config || qFuzzyCompare(config->globalScale(), scale)) {
+        return;
+    }
+
+    QList<QSize> oldSizes;
+    for (const auto &output : std::as_const(m_outputs)) {
+        oldSizes.append(output.ptr->explicitLogicalSizeInt());
+    }
+
+    config->setGlobalScale(scale);
+
+    for (int i = 0; i < m_outputs.size(); ++i) {
+        if (m_outputs[i].ptr->isEnabled()) {
+            maintainSnapping(m_outputs[i], oldSizes[i], m_outputs[i].ptr->explicitLogicalSizeInt());
+        }
+    }
+
+    Q_EMIT sizeChanged();
+    if (!m_outputs.isEmpty()) {
+        Q_EMIT dataChanged(createIndex(0, 0), createIndex(m_outputs.size() - 1, 0), {SizeRole});
+    }
+}
+
 void OutputModel::reposition()
 {
     int x = 0;

@@ -64,11 +64,12 @@ ColumnLayout {
 
                 Kirigami.StyleHints.tickMarkStepSize: stepSize
                 Layout.fillWidth: true
-                from: 100
+                from: kcm.globalDownscalingSupported ? 75 : 100
                 to: 300
                 stepSize: 25
                 live: true
-                value: kcm.globalScale * 100
+                // "from" drops once the backend is ready; reevaluate the value with it.
+                value: Math.max(from, kcm.globalScale * 100)
                 onMoved: kcm.globalScale = value / 100;
             }
             QQC2.SpinBox {
@@ -80,13 +81,13 @@ ColumnLayout {
                 readonly property real factor: 16.0
                 readonly property real realValue: value / factor
 
-                from: 1.0 * factor
+                from: (kcm.globalDownscalingSupported ? 0.75 : 1.0) * factor
                 to: 3.0 * factor
                 // On X11 We set the increment to this weird value to compensate
                 // for inherent difficulties with floating-point math and this
                 // Qt bug: https://bugreports.qt.io/browse/QTBUG-66036
                 stepSize: 1
-                value: kcm.globalScale * factor
+                value: Math.max(from, kcm.globalScale * factor)
                 validator: DoubleValidator {
                     bottom: Math.min(spinbox.from, spinbox.to) * spinbox.factor
                     top:  Math.max(spinbox.from, spinbox.to) * spinbox.factor

@@ -23,7 +23,9 @@
 #include <kscreen/screen.h>
 #include <kscreen/setconfigoperation.h>
 
+#include <KConfigGroup>
 #include <KPluginFactory>
+#include <KSharedConfig>
 
 #include <QGuiApplication>
 #include <QTimer>
@@ -172,6 +174,10 @@ void KScreenDaemon::refreshConfig()
 void KScreenDaemon::applyConfig()
 {
     qCDebug(KSCREEN_KDED) << "Applying config";
+    // The Display settings page may have changed the global scale since the last apply.
+    auto kdeglobals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
+    kdeglobals->reparseConfiguration();
+    m_monitoredConfig->data()->setGlobalScale(kdeglobals->group(QStringLiteral("KScreen")).readEntry("ScaleFactor", 1.0));
     if (m_monitoredConfig->fileExists()) {
         applyKnownConfig();
         return;

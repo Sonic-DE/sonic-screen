@@ -23,6 +23,7 @@ target_link_libraries(kscreen PRIVATE
                               Qt::Widgets
                               Qt::DBus
                               Qt::Quick
+                              KF6::ConfigCore
                               KF6::CoreAddons
                               KF6::Screen
                               KF6::DBusAddons
