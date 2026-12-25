@@ -8,7 +8,7 @@ SonicDE's display settings, on-screen display and panel applet for arranging mon
 - Switching back from "Only use external screen" to an extended desktop keeps your chosen primary screen and its panel, and turns the built-in screen back on at its usual resolution.
 - Global scale can now go down to 75%, so everything on screen gets smaller and more fits. Scales below 100% take effect straight away, without restarting, and need a graphics driver that can scale the picture.
 - On displays that don't report a refresh rate, such as some virtual ones, the Display Configuration page hides that setting and lets you change the resolution safely.
-- Behind the scenes: the Display Configuration page no longer writes layout warnings to the system log.
+- Behind the scenes: the Display Configuration page no longer writes layout warnings to the system log, and neither the page nor the display service opens the old separate monitor setup log any more.
 
 ## 6.8.2 (2026-11-10)
 

@@ -50,7 +50,6 @@ private:
 void TestOsdActions::initTestCase()
 {
     QStandardPaths::setTestModeEnabled(true);
-    qputenv("KSCREEN_LOGGING", "false");
     setenv("KSCREEN_BACKEND", "Fake", 1);
 }
 

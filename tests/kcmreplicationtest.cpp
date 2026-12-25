@@ -23,7 +23,6 @@ private Q_SLOTS:
     void initTestCase()
     {
         QStandardPaths::setTestModeEnabled(true);
-        qputenv("KSCREEN_LOGGING", "false");
         setenv("KSCREEN_BACKEND", "Fake", 1);
     }
 

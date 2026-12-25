@@ -17,7 +17,6 @@
 
 #include <kscreen/configmonitor.h>
 #include <kscreen/getconfigoperation.h>
-#include <kscreen/log.h>
 #include <kscreen/mode.h>
 #include <kscreen/output.h>
 #include <kscreen/screen.h>
@@ -63,7 +62,6 @@ KScreenDaemon::KScreenDaemon(QObject *parent, const QList<QVariant> &)
     , m_saveTimer(nullptr)
     , m_lidClosedTimer(new QTimer(this))
 {
-    KScreen::Log::instance();
     qMetaTypeId<KScreen::OsdAction>();
     QMetaObject::invokeMethod(this, "getInitialConfig", Qt::QueuedConnection);
 }
@@ -109,7 +107,6 @@ void KScreenDaemon::init()
 
     connect(Device::self(), &Device::lidClosedChanged, this, &KScreenDaemon::lidClosedChanged);
     connect(Device::self(), &Device::resumingFromSuspend, this, [this]() {
-        KScreen::Log::instance()->setContext(QStringLiteral("resuming"));
         qCDebug(KSCREEN_KDED) << "Resumed from suspend, checking for screen changes";
         // We don't care about the result, we just want to force the backend
         // to query XRandR so that it will detect possible changes that happened
